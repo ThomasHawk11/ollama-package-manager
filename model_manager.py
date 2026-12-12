@@ -25,21 +25,32 @@ class ModelManager:
         list: The list of models with tags.
         """
         print(f"Getting models from the library: {self.library}")
-        xpath_elements = '//*[@id="repo"]/ul/li/a/h2/span'
-        response = requests.get(self.library)
+        xpath_elements = '//*[@id="repo"]//li/a'
+        response = requests.get(self.library, timeout=30)
+        response.raise_for_status()
         tree = html.fromstring(response.content)
         elements = tree.xpath(xpath_elements)
         models = []
 
-        for element in elements:
-            if 'Archive' in element.text_content():
+        for link in elements:
+            name_elements = link.xpath('.//h2//span')
+            if not name_elements:
                 continue
-            xpath_tags = './ancestor::li/a/div/div/span'
-            tags = element.xpath(xpath_tags)
+            name = name_elements[0].text_content().strip()
+            if not name or 'Archive' in name:
+                continue
+            tags = link.xpath('.//div[contains(@class, "flex-wrap")]/span')
 
             for tag in tags:
-                formatted_element = f"{element.text_content()}:{tag.text_content().lower()}".replace(' ', '').replace('\n', '')
+                tag_text = tag.text_content().strip().lower()
+                if not tag_text or tag_text == 'tools':
+                    continue
+                formatted_element = f"{name}:{tag_text}".replace(' ', '').replace('\n', '')
                 models.append(formatted_element)
+
+        # Keep model names with tags visible even if the library markup changes.
+        if not models:
+            raise RuntimeError("No models or tags could be found on the Ollama library page.")
 
         return models
 

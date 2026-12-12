@@ -37,7 +37,7 @@ class OllamaRunner:
         chosen_model = models[choice - 1]
 
         # Split the chosen model into the name and the tag
-        name, tag = chosen_model.split(':')
+        name, tag = chosen_model.rsplit(':', 1)
 
         # Try running the command with the chosen model
         command = f"ollama run {chosen_model}"
